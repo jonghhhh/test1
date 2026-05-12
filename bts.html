@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTS 전문가 챗봇</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        
+        :root {
+            --primary: #8b5cf6;
+            --primary-light: rgba(139, 92, 246, 0.1);
+            --bg-gray: #f9fafb;
+            --border: #e5e7eb;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --ai-msg-bg: #f3f4f6;
+        }
+
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            margin: 0;
+            background-color: var(--bg-gray);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+        }
+
+        .config-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .api-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .api-input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .api-input {
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 13px;
+            width: 280px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .api-input:focus {
+            border-color: var(--primary);
+        }
+
+        .api-link {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .api-link a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: white;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            position: relative;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: var(--ai-msg-bg);
+            color: var(--text-main);
+            border-bottom-left-radius: 2px;
+        }
+
+        .loading { display: flex; gap: 4px; align-items: center; }
+        .dot { width: 4px; height: 4px; background: var(--text-muted); border-radius: 50%; animation: blink 1.4s infinite both; }
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+
+        footer {
+            padding: 16px 24px;
+            background: white;
+            border-top: 1px solid var(--border);
+        }
+
+        .controls-area {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 10px 16px;
+            outline: none;
+            transition: all 0.2s;
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            height: 42px;
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-reset {
+            background: #ef4444;
+            padding: 0 16px;
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-top: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="config-container">
+            <div class="api-label">본인의 Gemini API 키를 입력하세요. 키는 브라우저에만 저장됩니다.</div>
+            <div class="api-input-row">
+                <input type="password" id="api-key" class="api-input" placeholder="API Key 입력...">
+                <span class="api-link">키 발급: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></span>
+            </div>
+        </div>
+    </header>
+
+    <main id="chat-container">
+        <div class="message bot-message">안녕하세요! BTS(방탄소년단) 전문가 챗봇입니다. 멤버, 앨범, 성적 등 궁금한 점을 물어보세요! 💜</div>
+    </main>
+
+    <footer>
+        <div class="controls-area">
+            <div class="input-group">
+                <button id="reset-btn" class="btn btn-reset">초기화</button>
+                <textarea id="user-input" class="chat-input" placeholder="메시지를 입력하세요..."></textarea>
+                <button id="send-btn" class="btn">전송</button>
+            </div>
+            <div id="status-text" class="status-text">대기 중...</div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { GoogleGenAI } from "https://esm.run/@google/genai";
+
+        // 실제 지식 베이스를 상수로 정의 (사용자 요청 자료 그대로 주입)
+        const FULL_BTS_DATA = `방탄소년단
+최근 수정 시각: 2026-05-11 04:46:19
+분류: 방탄소년단, 골든디스크어워즈 대상 수상자, 서울가요대상 대상 수상자, MAMA AWARDS 대상 수상자, 위버스 입점 아티스트, 2013년 데뷔 등
+2026년 3월 27일 공개한 컴백 기념 다큐멘터리: BTS: 더 리턴
+2026년 4월 9일부터 시작된 월드 투어: BTS WORLD TOUR 'ARIRANG'
+멤버: RM, 진, 슈가, 제이홉, 지민, 뷔, 정국
+그룹명: 방탄소년단 (BTS)
+데뷔일: 대한민국 2013년 6월 13일 (+4716일, 12주년), 일본 2014년 6월 14일
+데뷔 음반: 대한민국 싱글 1집 2 COOL 4 SKOOL, 일본 싱글 1집 NO MORE DREAM
+리더: RM
+장르: 댄스, 랩, 팝, 발라드, EDM, R&B/어반
+소속사: 빅히트 뮤직
+팬덤: A.R.M.Y (아미), 응원봉: 아미밤
+훈장: 화관문화훈장
+
+1. 개요: 2013년 6월 13일에 데뷔한 대한민국의 빅히트 뮤직 소속 7인조 보이그룹.
+2. 멤버 상세:
+ - 진 (1992.12.4, 33세, 서브보컬)
+ - 슈가 (1993.3.9, 33세, 리드래퍼)
+ - 제이홉 (1994.2.18, 32세, 메인댄서, 서브래퍼, 서브보컬)
+ - RM (1994.9.12, 31세, 리더, 메인래퍼)
+ - 지민 (1995.10.13, 30세, 메인댄서, 리드보컬)
+ - 뷔 (1995.12.30, 30세, 댄서, 서브보컬)
+ - 정국 (1997.9.1, 28세, 메인보컬, 리드댄서, 서브래퍼)
+
+3. 특징:
+ - 로고: 2017년 리뉴얼, iF Design Award 본상 수상.
+ - 그룹명 의미: '총알을 막아낸다', 10대들의 편견과 억압을 막아내겠다는 뜻.
+ - 정체성: 힙합 기반, 에픽하이의 영향을 받음. 모든 멤버가 작사/작곡 참여.
+ - 퍼포먼스: 손성득 안무가, 고난도 안무 (상남자, 쩔어, 불타오르네 등).
+ - 콘텐츠: 방탄밤, 로그, 다이아버튼 수상 (구독자 1000만 돌파).
+
+4. 콘셉트: 학교 시리즈, 화양연화, WINGS, LOVE YOURSELF, MAP OF THE SOUL, BE, Proof, ARIRANG(2026).
+ - Dynamite: 빌보드 핫 100 1위, 경제효과 1조 7천억 원 추정.
+ - ARIRANG(2026): 컴백 기념 다큐 및 월드 투어 진행.
+
+6. 기록 (빌보드 핫 100 1위 곡):
+ - Dynamite, Savage Love, Life Goes On, Butter, Permission to Dance, My Universe, Swim(2026).
+ - ARIRANG 앨범(2026): 빌보드 200 3주 연속 1위.
+
+9. 광고 및 홍보대사:
+ - 서울시 관광 명예홍보대사 (2017~).
+ - 루이비통 글로벌 앰버서더.
+ - 미래세대와 문화를 위한 대통령 특별사절(특사).
+
+기타: 스포티파이 팔로워 8158만명, 유튜브 다수 10억뷰 돌파.
+`;
+
+        // 자료에 없는 사항 보완을 위한 프롬프트 가이드라인
+        const SYSTEM_INSTRUCTION = `당신은 BTS(방탄소년단) 전문가 챗봇입니다.
+아래 제공된 '방탄소년단 자료'를 1차 근거로 삼아 답변하세요.
+자료에 명시되지 않은 사항은 "제공된 자료에는 정보가 없습니다."라고 정중히 알린 뒤, 당신이 알고 있는 일반적인 상식으로 보완하여 답변하세요.
+답변은 친절하고 아미(ARMY)에게 다가가는 따뜻한 말투(💜 사용 권장)로 하세요.
+
+<방탄소년단 자료>
+${FULL_BTS_DATA}
+`;
+
+        const apiKeyInput = document.getElementById('api-key');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const chatContainer = document.getElementById('chat-container');
+        const statusText = document.getElementById('status-text');
+
+        let history = [];
+
+        // Load API Key
+        const savedKey = localStorage.getItem('bts_chatbot_api_key');
+        if (savedKey) apiKeyInput.value = savedKey;
+
+        apiKeyInput.addEventListener('change', () => {
+            localStorage.setItem('bts_chatbot_api_key', apiKeyInput.value);
+        });
+
+        function addMessage(role, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role === 'user' ? 'user-message' : 'bot-message'}`;
+            msgDiv.innerText = text;
+            chatContainer.appendChild(msgDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return msgDiv;
+        }
+
+        function createLoading() {
+            const loader = document.createElement('div');
+            loader.className = 'message bot-message loading';
+            loader.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            chatContainer.appendChild(loader);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return loader;
+        }
+
+        async function chat() {
+            const text = userInput.value.trim();
+            const key = apiKeyInput.value.trim();
+
+            if (!text) return;
+            if (!key) {
+                alert('API 키를 입력해주세요.');
+                return;
+            }
+
+            userInput.value = '';
+            addMessage('user', text);
+            history.push({ role: 'user', parts: [{ text }] });
+
+            const loader = createLoading();
+            statusText.innerText = '생각 중...';
+            sendBtn.disabled = true;
+            
+            try {
+                const ai = new GoogleGenAI({ apiKey: key });
+                const result = await ai.models.generateContentStream({
+                    model: "gemini-2.5-flash-lite",
+                    contents: history,
+                    config: { systemInstruction: SYSTEM_INSTRUCTION }
+                });
+
+                loader.remove();
+                const botMsgDiv = addMessage('model', '');
+                let fullText = "";
+
+                for await (const chunk of result) {
+                    const chunkText = chunk.text;
+                    fullText += chunkText;
+                    botMsgDiv.innerText = fullText;
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }
+
+                history.push({ role: 'model', parts: [{ text: fullText }] });
+                statusText.innerText = '답변 완료';
+
+            } catch (error) {
+                console.error(error);
+                loader.remove();
+                addMessage('model', '에러가 발생했습니다: ' + error.message);
+                statusText.innerText = '에러 발생';
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        sendBtn.addEventListener('click', chat);
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chat();
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if (confirm('대화 기록을 초기화할까요?')) {
+                history = [];
+                chatContainer.innerHTML = '<div class="message bot-message">대화가 초기화되었습니다. 무엇이든 물어보세요! 💜</div>';
+                statusText.innerText = '대기 중...';
+            }
+        });
+    </script>
+</body>
+</html>
